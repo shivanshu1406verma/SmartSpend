@@ -18,3 +18,11 @@ A disposable preview combined Vite, the FastAPI service, and an isolated Postgre
 - Light/dark theme toggle visibly updated the dashboard.
 
 Full browser automation for every screen, mobile viewport QA, production load testing, SMTP deliverability, and Docker container startup remain unverified.
+
+## Mobile and personal features
+
+- Run `npm test` in `frontend` (Node 22+): encrypted vault round trip, incorrect passphrase, ciphertext integrity, account isolation and generation cleanup.
+- Run the backend suite against a disposable PostgreSQL database named `smartspend_test`: custom-category ownership/learning, reports and budgets, card ownership, duplicate retries, concurrent sync, clear generation and account deletion.
+- Test the Alembic production upgrade against a **disposable populated** database that starts at revision `6db8d5b4e9e5`; run it twice and verify the old transaction remains and `alembic check` reports no schema changes.
+- In a mobile browser: register, use the bottom Add control, create a custom category in Profile, enable offline entry, return Home, disconnect, add an expense, reconnect and verify it appears exactly once. Add/update a credit card, then sign out and verify the browser vault keys are removed.
+- Full offline app launch and offline login are intentionally not supported. Verify that unsynced drafts can be recovered by reopening online and unlocking with the same passphrase.

@@ -27,7 +27,7 @@ not replace or change the local Docker Compose setup.
    or delete your local financial records. Make sure the connection string is
    for the intended new cloud database. Do not paste credentials into chat, a
    Git commit, or the frontend. Use a fresh database, not your test database.
-   For future schema changes, run the relevant migration with the updated image.
+   For the current update the production Vercel backend build also runs Alembic automatically (see §5).
 
 ## 2. Import the repository
 
@@ -84,6 +84,14 @@ Vercel (not the generated preview/deployment URL).
   sender/domain and API key, add the two email variables above, and redeploy.
   Test delivery against an address you control. Mailpit is local-only; without
   a configured email provider, password reset delivery does not work.
+
+## 5. Upgrading existing SmartSpend deployments
+
+The repository's backend service now runs `python build.py` during deployment. Production builds require the existing DATABASE_URL and Vercel system environment variables, acquire a PostgreSQL transaction advisory lock, and run `alembic upgrade head`. Preview/development builds do not change production data. The new revision adds card tracking, private categories, sync receipts, and an account data-generation field; it leaves existing income and expense records intact. A failed migration fails the deployment. Keep a verified database backup before a production schema upgrade.
+
+Check **Deployments → Build Logs** for **SmartSpend database schema is ready.** after a Git push. Then check the production site. If a hosted build fails, do not reset the database. Inspect the build error. An old application release cannot fully interpret custom categories, so roll back by fixing forward or restoring a verified pre-upgrade backup rather than running a destructive downgrade.
+
+If needed, after updating your local source and building the migrate image, run the same PowerShell migration command from §1 using your **existing** Neon connection string. Never share credentials. Vercel automatically skips already-applied migrations.
 
 ## Free tier and limitations
 

@@ -4,7 +4,7 @@ from decimal import Decimal
 import pandas as pd
 from sqlalchemy import select,func
 from fastapi import HTTPException
-from app.models import Transaction,Category,SavingsGoal
+from app.models import Transaction,Category,SavingsGoal,CustomCategory
 from app.schemas import AnalyticsRead
 from app.services.budgets import get_budgets,month_end
 from app.services.transactions import transaction_read,transaction_query
@@ -19,7 +19,7 @@ def sum_amount(frame, kind):
     return sum(frame.loc[frame["type"]==kind,"amount"],ZERO)
 
 def amount_frame(db,user_id,start,end):
-    records=db.execute(select(Transaction.transaction_date,Transaction.type,Transaction.amount,Category.name.label("category")).join(Category,Transaction.category_id==Category.id).where(Transaction.user_id==user_id,Transaction.transaction_date>=start,Transaction.transaction_date<=end)).all()
+    records=db.execute(select(Transaction.transaction_date,Transaction.type,Transaction.amount,func.coalesce(CustomCategory.name,Category.name).label("category")).join(Category,Transaction.category_id==Category.id).outerjoin(CustomCategory,(Transaction.custom_category_id==CustomCategory.id)&(CustomCategory.user_id==Transaction.user_id)).where(Transaction.user_id==user_id,Transaction.transaction_date>=start,Transaction.transaction_date<=end)).all()
     return pd.DataFrame(records,columns=["date","type","amount","category"])
 
 def grouped(frame,kind):
@@ -91,4 +91,4 @@ def analytics(db,user_id,start=None,end=None):
         insights.append({"title":"Potential savings","message":f"If you choose to reduce shopping, entertainment and personal care spending by 10%, you could save INR {potential:,.2f} over a similar period.","level":"positive"})
     insights.append({"title":"Average daily spending","message":f"Your average daily spending is INR {avg:,.2f} across the selected period.","level":"info"})
     recent=db.scalars(transaction_query(user_id,start=start,end=end).order_by(Transaction.transaction_date.desc(),Transaction.id.desc()).limit(8)).all()
-    return AnalyticsRead(start=start,end=end,income=income,expenses=expenses,balance=net,total_savings=saved,savings_rate=float(net/income*100) if income else 0,avg_daily_spending=avg,highest_category=categories[0]["name"] if categories else None,previous_expenses=prior_expenses,month_over_month=change,categories=categories,income_sources=sources,monthly=monthly,daily=daily,budgets=budgets,budget_limit=budget_limit,budget_spent=budget_spent,budget_utilization=budget_util,recent=[transaction_read(db,r) for r in recent],insights=insights)
+    return AnalyticsRead(start=start,end=end,income=income,expenses=expenses,balance=net,total_savings=saved,savings_rate=float(net/income*100) if income else 0,avg_daily_spending=avg,highest_category=categories[0]["name"] if categories else None,current_month_expenses=current_expenses,comparison_start=prior,comparison_end=comparison_end,previous_expenses=prior_expenses,month_over_month=change,categories=categories,income_sources=sources,monthly=monthly,daily=daily,budgets=budgets,budget_limit=budget_limit,budget_spent=budget_spent,budget_utilization=budget_util,recent=[transaction_read(db,r) for r in recent],insights=insights)

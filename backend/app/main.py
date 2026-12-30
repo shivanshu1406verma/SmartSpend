@@ -2,7 +2,7 @@ from fastapi import FastAPI,Request,HTTPException
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError,SQLAlchemyError
 from sqlalchemy import text
-from app.api import auth,transactions,planning,recurring,analytics
+from app.api import auth,transactions,planning,recurring,analytics,personal
 from app.database.session import SessionLocal
 from app.core.config import settings
 import logging
@@ -59,7 +59,7 @@ def health():
         db.execute(text("SELECT 1"))
     return {"status":"ok"}
 
-for router in (auth.router,transactions.router,planning.router,recurring.router,analytics.router):
+for router in (auth.router,transactions.router,planning.router,recurring.router,analytics.router,personal.router):
     app.include_router(router,prefix="/api")
 
 

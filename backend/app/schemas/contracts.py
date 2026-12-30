@@ -1,6 +1,7 @@
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Literal
+from uuid import UUID
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, SecretStr, field_validator
 from app.core.time import today
 
@@ -62,6 +63,7 @@ class UserRead(Schema):
     id: int
     name: str
     email: EmailStr
+    finance_version: int = 0
 
 class ProfileUpdate(Schema):
     name: Text100
@@ -70,6 +72,7 @@ class ProfileUpdate(Schema):
 
 class CategoryRead(Schema):
     id: int
+    user_id: int | None = None
     name: str
     type: Kind
 
@@ -84,7 +87,7 @@ class ReferenceRead(Schema):
 class EntryFields(Schema):
     amount: Money
     type: Kind
-    category_id: int | None = Field(default=None, gt=0)
+    category_id: int | None = None
     payment_method_id: int = Field(gt=0)
     description: str = Field(min_length=1,max_length=160)
     notes: str | None = Field(default=None,max_length=2000)
@@ -105,6 +108,24 @@ class TransactionRead(TransactionWrite):
     payment_method: str
     recurring_id: int | None = None
 
+class SyncTransaction(TransactionWrite):
+    request_id: UUID
+    account_id: int
+    finance_version: int
+
+class CustomCategoryWrite(Schema):
+    name: str = Field(min_length=1, max_length=80)
+    type: Kind
+
+class CreditCardWrite(Schema):
+    name: Text100
+    outstanding: NonnegativeMoney
+    due_amount: NonnegativeMoney
+    due_date: date
+
+class CreditCardRead(CreditCardWrite):
+    id: int
+
 class TransactionsPage(Schema):
     items: list[TransactionRead]
     total: int
@@ -112,7 +133,7 @@ class TransactionsPage(Schema):
     page_size: int
 
 class BudgetWrite(Schema):
-    category_id: int | None = Field(default=None,gt=0)
+    category_id: int | None = None
     amount: Money
     month: date
     @field_validator("month")
@@ -174,6 +195,9 @@ class AnalyticsRead(Schema):
     savings_rate: float
     avg_daily_spending: Decimal
     highest_category: str | None
+    current_month_expenses: Decimal
+    comparison_start: date
+    comparison_end: date
     previous_expenses: Decimal
     month_over_month: float | None
     categories: list[Bucket]

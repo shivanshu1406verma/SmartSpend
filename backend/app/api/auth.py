@@ -119,12 +119,13 @@ def change_password(data: ChangePassword,db: DB,user: CurrentUser,response: Resp
 def reset_financial_data(data:ClearFinancialData, db:DB, user:CurrentUser):
     user = confirm_password(db, user.id, data.current_password.get_secret_value())
     counts = clear_financial_data(db, user.id)
-    return {"message":"Financial data cleared. Your account has been kept.", "removed": counts}
+    return {"message":"Financial data cleared. Your account has been kept.", "removed": counts, "finance_version": user.finance_version}
 
 @router.delete("/users/me")
 def permanently_delete_account(data:DeleteAccount, db:DB, user:CurrentUser, response:Response):
     user = confirm_password(db, user.id, data.current_password.get_secret_value())
     # Foreign keys cascade to all financial records, sessions and reset tokens.
+    clear_financial_data(db, user.id, commit=False)
     db.delete(user)
     db.commit()
     clear_session(response)

@@ -24,8 +24,8 @@ def budgets(db:DB,user:CurrentUser,month:date|None=None):
 @router.post("/budgets",response_model=BudgetRead,status_code=201)
 def add_budget(data:BudgetWrite,db:DB,user:CurrentUser):
     lock_account(db,user.id)
-    validate_budget(db,data)
-    b=Budget(user_id=user.id,**data.model_dump())
+    fields=validate_budget(db,data,user.id)
+    b=Budget(user_id=user.id,**fields)
     db.add(b)
     commit_budget(db)
     return budget_read(db,b)
@@ -34,8 +34,8 @@ def add_budget(data:BudgetWrite,db:DB,user:CurrentUser):
 def update_budget(id:int,data:BudgetWrite,db:DB,user:CurrentUser):
     lock_account(db,user.id)
     b=owned(db,Budget,user.id,id)
-    validate_budget(db,data)
-    for k,v in data.model_dump().items(): setattr(b,k,v)
+    fields=validate_budget(db,data,user.id)
+    for k,v in fields.items(): setattr(b,k,v)
     commit_budget(db)
     return budget_read(db,b)
 

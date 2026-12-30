@@ -41,12 +41,12 @@ def test_clear_all_financial_data_only_after_confirmation(clients,refs):
     assert scoped_counts(ua["id"])==before_a
     r=a.request("DELETE",url,json={"current_password":PASSWORD,"confirmation":"CLEAR"})
     assert r.status_code==200,r.text
-    assert r.json()["removed"]=={"transactions":3,"budgets":1,"savings_goals":1,"recurring_transactions":1}
+    assert r.json()["removed"]=={"transactions":3,"budgets":1,"savings_goals":1,"recurring_transactions":1,"credit_cards":0,"custom_categories":0,"sync_receipts":0}
     after=scoped_counts(ua["id"])
     assert all(after[t]==0 for t in ["transactions","budgets","savings_goals","recurring_transactions"])
     assert after["auth_sessions"]==before_a["auth_sessions"]
     assert scoped_counts(ub["id"])==before_b
-    assert a.get("/api/users/me").json()==ua
+    assert a.get("/api/users/me").json()=={**ua,"finance_version":ua["finance_version"]+1}
     assert Decimal(a.get("/api/dashboard").json()["balance"])==0
     assert Decimal(a.get("/api/dashboard").json()["total_savings"])==0
     assert a.post("/api/recurring/process").json()["created"]==0

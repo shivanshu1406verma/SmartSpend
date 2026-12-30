@@ -24,7 +24,7 @@ def process_due(db,user_id,through=None,limit=1000):
             due=rule.next_due_date
             exists=db.scalar(select(Transaction.id).where(Transaction.recurring_id==rule.id,Transaction.occurrence_date==due))
             if not exists:
-                db.add(Transaction(user_id=user_id,recurring_id=rule.id,occurrence_date=due,transaction_date=due,amount=rule.amount,type=rule.type,description=rule.description,notes=rule.notes,category_id=rule.category_id,payment_method_id=rule.payment_method_id))
+                db.add(Transaction(user_id=user_id,recurring_id=rule.id,occurrence_date=due,transaction_date=due,amount=rule.amount,type=rule.type,description=rule.description,notes=rule.notes,category_id=rule.category_id,custom_category_id=rule.custom_category_id,payment_method_id=rule.payment_method_id))
                 created+=1
             rule.next_due_date=advance(due,rule.frequency,rule.start_date)
             processed+=1

@@ -15,7 +15,7 @@ def list_rules(db:DB,user:CurrentUser):
 @router.post("/recurring",response_model=RecurringRead,status_code=201)
 def create_rule(data:RecurringWrite,db:DB,user:CurrentUser):
     lock_account(db,user.id)
-    fields=validate_reference(db,data)
+    fields=validate_reference(db,data,user.id)
     rule=RecurringTransaction(user_id=user.id,next_due_date=data.start_date,**fields)
     db.add(rule)
     db.commit()
@@ -25,7 +25,7 @@ def create_rule(data:RecurringWrite,db:DB,user:CurrentUser):
 def update_rule(id:int,data:RecurringWrite,db:DB,user:CurrentUser):
     lock_account(db,user.id)
     row=owned(db,RecurringTransaction,user.id,id)
-    fields=validate_reference(db,data,previous_payment_method_id=row.payment_method_id)
+    fields=validate_reference(db,data,user.id,previous_payment_method_id=row.payment_method_id)
     # Schedule changes can only apply from the current next due date forward.
     if data.start_date!=row.start_date:
         if data.start_date<row.next_due_date:

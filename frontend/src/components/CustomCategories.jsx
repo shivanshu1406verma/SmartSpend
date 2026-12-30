@@ -1,0 +1,13 @@
+import React,{useState} from 'react'
+import {Plus} from 'lucide-react'
+import {useApp} from '../context/AppContext'
+import {api,errorText} from '../services/api'
+import {Card,Button,Field,Select,Modal,ErrorBox,Confirm} from './UI'
+export default function CustomCategories(){
+ const {reference,notify,refresh}=useApp(),[editor,setEditor]=useState(null),[remove,setRemove]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState('')
+ const custom=reference.categories.filter(c=>c.user_id!=null)
+ async function save(e){e.preventDefault();setBusy(true);setError('');try{const data={name:editor.name,type:editor.type};editor.id?await api.put('/categories/'+editor.id,data):await api.post('/categories',data);refresh();notify('Category saved.');setEditor(null)}catch(e){setError(errorText(e))}finally{setBusy(false)}}
+ async function del(){try{await api.delete('/categories/'+remove.id);refresh();notify('Category removed.')}catch(e){notify(errorText(e),'error');throw e}}
+ const open=item=>{setError('');setEditor(item)}
+ return <><Card title="Custom categories" subtitle="Create your own income and expense categories." actions={<Button variant="outline" onClick={()=>open({name:'',type:'expense'})}><Plus size={16}/> Add</Button>}>{custom.length?custom.map(c=><div className="account-action-row" key={c.id}><div><strong>{c.name}</strong><p className="capitalize">{c.type}</p></div><button className="text-button" onClick={()=>open(c)}>Edit</button><button className="text-button danger-text" onClick={()=>setRemove(c)}>Delete</button></div>):<p className="muted text-sm">No custom categories yet. Standard categories are always available.</p>}</Card>{editor&&<Modal title={editor.id?'Edit category':'New category'} onClose={()=>!busy&&setEditor(null)}><form onSubmit={save}>{error&&<ErrorBox message={error}/>}<Field label="Category name"><input required maxLength={80} value={editor.name} onChange={e=>setEditor({...editor,name:e.target.value})}/></Field><Field label="Type"><Select value={editor.type} onChange={e=>setEditor({...editor,type:e.target.value})}><option value="expense">Expense</option><option value="income">Income</option></Select></Field><div className="modal-footer"><Button variant="outline" disabled={busy} onClick={()=>setEditor(null)}>Cancel</Button><Button type="submit" disabled={busy}>{busy?'Saving…':'Save category'}</Button></div></form></Modal>}{remove&&<Confirm title="Delete category?" description="Only unused categories can be removed. Existing transactions, budgets and schedules will not be deleted." onClose={()=>setRemove(null)} onConfirm={del}/>}</>
+}

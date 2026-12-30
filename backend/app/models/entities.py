@@ -15,6 +15,7 @@ class User(Timestamp, Base):
     name: Mapped[str] = mapped_column(String(100))
     email: Mapped[str] = mapped_column(String(254), unique=True, index=True)
     password_hash: Mapped[str] = mapped_column(String(128))
+    finance_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
 
 class Category(Base):
     __tablename__ = "categories"
@@ -22,6 +23,14 @@ class Category(Base):
     name: Mapped[str] = mapped_column(String(80), unique=True)
     type: Mapped[str] = mapped_column(String(7))
     __table_args__ = (CheckConstraint("type IN ('income','expense')"),)
+
+class CustomCategory(Base):
+    __tablename__ = "custom_categories"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(80))
+    type: Mapped[str] = mapped_column(String(7))
+    __table_args__ = (CheckConstraint("type IN ('income','expense')"), UniqueConstraint("user_id", "name", name="uq_custom_category_name"))
 
 class PaymentMethod(Base):
     __tablename__ = "payment_methods"
@@ -33,6 +42,7 @@ class RecurringTransaction(Timestamp, Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     category_id: Mapped[int] = mapped_column(ForeignKey("categories.id"))
+    custom_category_id: Mapped[int | None] = mapped_column(ForeignKey("custom_categories.id"))
     payment_method_id: Mapped[int] = mapped_column(ForeignKey("payment_methods.id"))
     amount: Mapped[Decimal] = mapped_column(Numeric(14,2))
     type: Mapped[str] = mapped_column(String(7))
@@ -50,6 +60,7 @@ class Transaction(Timestamp, Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     category_id: Mapped[int] = mapped_column(ForeignKey("categories.id"))
+    custom_category_id: Mapped[int | None] = mapped_column(ForeignKey("custom_categories.id"))
     payment_method_id: Mapped[int] = mapped_column(ForeignKey("payment_methods.id"))
     amount: Mapped[Decimal] = mapped_column(Numeric(14,2))
     type: Mapped[str] = mapped_column(String(7))
@@ -69,11 +80,12 @@ class Budget(Timestamp, Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     category_id: Mapped[int | None] = mapped_column(ForeignKey("categories.id"))
+    custom_category_id: Mapped[int | None] = mapped_column(ForeignKey("custom_categories.id"))
     amount: Mapped[Decimal] = mapped_column(Numeric(14,2))
     month: Mapped[date] = mapped_column(Date)
-    __table_args__ = (CheckConstraint("amount > 0"), UniqueConstraint("user_id","month","category_id",name="uq_budget_category_month"),)
+    __table_args__ = (CheckConstraint("amount > 0"), UniqueConstraint("user_id","month","category_id",name="uq_budget_category_month"), UniqueConstraint("user_id","month","custom_category_id",name="uq_budget_custom_category_month"),)
 Index("uq_budget_overall_month", Budget.user_id, Budget.month, unique=True,
-    postgresql_where=Budget.category_id.is_(None), sqlite_where=Budget.category_id.is_(None))
+    postgresql_where=Budget.category_id.is_(None) & Budget.custom_category_id.is_(None), sqlite_where=Budget.category_id.is_(None) & Budget.custom_category_id.is_(None))
 
 class SavingsGoal(Timestamp, Base):
     __tablename__ = "savings_goals"
@@ -96,3 +108,20 @@ class PasswordReset(Base):
     token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+class SyncReceipt(Base):
+    __tablename__ = "sync_receipts"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    request_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    payload_hash: Mapped[str] = mapped_column(String(64))
+    transaction_id: Mapped[int | None] = mapped_column(ForeignKey("transactions.id", ondelete="SET NULL"))
+
+class CreditCard(Timestamp, Base):
+    __tablename__ = "credit_cards"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(100))
+    outstanding: Mapped[Decimal] = mapped_column(Numeric(14,2))
+    due_amount: Mapped[Decimal] = mapped_column(Numeric(14,2))
+    due_date: Mapped[date] = mapped_column(Date)
+    __table_args__ = (CheckConstraint("outstanding >= 0"), CheckConstraint("due_amount >= 0 AND due_amount <= outstanding"))

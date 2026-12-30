@@ -1,7 +1,7 @@
 # SmartSpend
 Personal Expense Tracker | React · Tailwind CSS · FastAPI · PostgreSQL
 
-SmartSpend is a self-hosted, multi-user application for tracking expenses, income, savings goals, budgets and financial health in Indian rupees. Financial records are persisted in PostgreSQL. The frontend does not use hardcoded account data or store financial records in browser storage.
+SmartSpend is a self-hosted, multi-user application for tracking expenses, income, savings goals, budgets and financial health in Indian rupees. Financial records are persisted in PostgreSQL. The frontend does not use hardcoded account data or cache account reports. Optional offline transaction drafts are encrypted locally using a separate passphrase.
 
 ## Quick start (Windows / macOS / Linux)
 Requirements: Docker Desktop (or Docker Engine + the Compose plugin).
@@ -22,6 +22,17 @@ Requirements: Docker Desktop (or Docker Engine + the Compose plugin).
 8. For forgot-password testing, open **http://localhost:8025** (Mailpit) to read the reset email. Mailpit is a local development inbox, not a public email delivery service.
 
 Stop containers with `docker compose down`. Records persist in the named PostgreSQL volume. Do not run `docker compose down -v` unless you intend to permanently erase that database.
+
+## Mobile and personal finance update
+
+* Mobile navigation: Home, History, Add, Analytics, Profile. The menu still provides all other pages. Mobile transactions render as readable lists instead of wide tables.
+* Quick entry: today's date and UPI are initially selected; expand date/notes or change the payment method. Automatic classification uses the most recent matching normalized description in the current user's last 300 transactions, then falls back to rules. Manual category selection always wins.
+* Settings → Custom categories: add or rename private expense and income categories. They work with transactions, budgets, recurring schedules and reports. An in-use category cannot be deleted or change type.
+* Credit cards: record **manual** outstanding balance, statement amount due and next payment date. Cards do not connect to banks, ask for card numbers, or automatically add expenses. Update balances after purchases/payments or a new statement.
+* Spending comparison: the month containing the selected end date versus the equivalent prior-month dates, even for a custom date range.
+* Settings → Offline expense entry: choose a separate passphrase (minimum 12 characters) and unlock before disconnecting. Keep a signed-in tab open to record new transactions offline. Pending drafts are encrypted individually with AES-GCM and PBKDF2-SHA256 (600,000 iterations); plaintext and keys are not written to disk. The vault locks on reload; open the site online, sign in if necessary, and unlock to recover drafts. No offline login, cached dashboard, bank sync, or full PWA app-shell cache is provided. Reconnecting syncs unlocked drafts; Settings also has Sync now and individual discard. Status messages distinguish queued vs recorded transactions. Losing the passphrase or disabling/clearing the vault loses unsynced drafts.
+* Server receipts enforce per-user UUID idempotency; deleted transactions cannot be recreated by retries. Clearing records increments the account generation, invalidating previous drafts even on another device. Logout/session expiration and account deletion clear the device vault. A strong passphrase helps protect draft ciphertext at rest; it cannot protect unlocked drafts against malicious browser extensions or a compromised site.
+* Local upgrade: pull the latest code, then run `docker compose up --build -d`. The migrate service adds the new tables and nullable references without deleting existing records. Do not remove the database volume. See [VERCEL.md](VERCEL.md) for hosted upgrades.
 
 ## Architecture
 
