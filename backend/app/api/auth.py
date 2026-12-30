@@ -8,6 +8,7 @@ from app.models import User, AuthSession, PasswordReset
 from app.schemas import Register, Login, UserRead, Forgot, Reset, ProfileUpdate, ChangePassword
 from app.core.security import create_session, clear_session, hash_password, verify_password, get_session, DUMMY_HASH
 from app.core.time import now
+from app.core.config import settings
 from app.services.email import send_reset_email
 
 router = APIRouter()
@@ -57,7 +58,11 @@ def forgot(data: Forgot,db: DB, tasks: BackgroundTasks):
             token = secrets.token_urlsafe(48)
             db.add(PasswordReset(token_hash=hashlib.sha256(token.encode()).hexdigest(), user_id=user.id,expires_at=now()+timedelta(minutes=30)))
             db.commit()
-            tasks.add_task(send_reset_email,user.email,token)
+            if settings().vercel:
+                # Complete delivery before returning from the serverless function.
+                send_reset_email(user.email,token)
+            else:
+                tasks.add_task(send_reset_email,user.email,token)
     return {"message":"If that address is registered, a reset link will be sent."}
 
 @router.post("/auth/reset-password")

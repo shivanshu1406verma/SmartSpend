@@ -1,4 +1,4 @@
-from fastapi import FastAPI,Request
+from fastapi import FastAPI,Request,HTTPException
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError,SQLAlchemyError
 from sqlalchemy import text
@@ -6,6 +6,7 @@ from app.api import auth,transactions,planning,recurring,analytics
 from app.database.session import SessionLocal
 from app.core.config import settings
 import logging
+from secrets import compare_digest
 from collections import defaultdict,deque
 from time import monotonic
 from threading import Lock
@@ -60,3 +61,20 @@ def health():
 
 for router in (auth.router,transactions.router,planning.router,recurring.router,analytics.router):
     app.include_router(router,prefix="/api")
+
+
+@app.get("/api/cron/recurring", include_in_schema=False)
+def recurring_job(request: Request):
+    # Vercel's scheduler sends the secret as a Bearer header.
+    secret = settings().cron_secret
+    if not secret or len(secret.get_secret_value()) < 16 or not compare_digest(
+        request.headers.get("authorization", "").encode(),
+        ("Bearer " + secret.get_secret_value()).encode(),
+    ):
+        raise HTTPException(401, "Unauthorized.")
+    from app.worker import run_once
+    try:
+        return {"status": "ok", "created": run_once(strict=True)}
+    except Exception:
+        logger.exception("Scheduled recurring job failed")
+        raise HTTPException(503, "Scheduled job failed.")

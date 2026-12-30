@@ -248,3 +248,7 @@ The included Docker Compose stack is intentionally local-first; the app and Mail
 - Complete a security review, load test, and end-to-end browser test suite before real production use.
 
 This is a production-oriented starter implementation, not a certified financial service. The sample records are fictional and no real bank credentials, balances or accounts are connected.
+
+### Vercel deployment
+
+For the optional hosted personal/portfolio deployment, see [VERCEL.md](VERCEL.md). The Docker Compose development workflow remains unchanged.

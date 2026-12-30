@@ -22,6 +22,10 @@ class Settings(BaseSettings):
     smtp_tls: bool = False
     mail_from: str = "SmartSpend <no-reply@smartspend.local>"
     timezone: str = "Asia/Kolkata"
+    vercel: bool = False
+    vercel_project_production_url: str = ""
+    cron_secret: SecretStr | None = None
+    brevo_api_key: SecretStr | None = None
 
     @model_validator(mode="after")
     def build_database_url(self):
@@ -39,6 +43,16 @@ class Settings(BaseSettings):
                 port=self.postgres_port,
                 database=self.postgres_db,
             ).render_as_string(hide_password=False)
+        elif self.database_url.startswith(("postgresql://", "postgres://")):
+            # Managed PostgreSQL providers return URLs without the psycopg 3 driver.
+            self.database_url = "postgresql+psycopg://" + self.database_url.split("://", 1)[1]
+        if self.vercel:
+            # Vercel provides the canonical project host. An explicit APP_URL
+            # still takes precedence (e.g. a different custom domain).
+            if "app_url" not in self.model_fields_set and self.vercel_project_production_url:
+                self.app_url = "https://" + self.vercel_project_production_url
+            if not self.app_url.startswith("https://") or not self.cookie_secure:
+                raise ValueError("Vercel requires an HTTPS APP_URL and secure cookies.")
         return self
 
     def validate_security(self):
