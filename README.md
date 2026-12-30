@@ -10,7 +10,7 @@ Requirements: Docker Desktop (or Docker Engine + the Compose plugin).
 2. Copy the environment template:
    - PowerShell: `Copy-Item .env.example .env`
    - Bash: `cp .env.example .env`
-3. Edit `.env`. Replace `POSTGRES_PASSWORD` with a long unique URL-safe alphanumeric password and `JWT_SECRET` with a strong random secret of at least 32 characters. You can generate either with `python -c "import secrets; print(secrets.token_hex(32))"`. Keep the local development values for the other settings.
+3. Edit `.env`. Replace `POSTGRES_PASSWORD` with a long unique password and `JWT_SECRET` with a strong random secret of at least 32 characters. You can generate either with `python -c "import secrets; print(secrets.token_hex(32))"`. Keep the local development values for the other settings. Docker Compose passes PostgreSQL credentials separately so special characters such as `@` are supported. If a password contains a literal dollar sign, quote the value with single quotes in `.env` to prevent Compose interpolation.
 4. Run:
    ```sh
    docker compose up --build -d
