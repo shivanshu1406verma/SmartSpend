@@ -158,9 +158,12 @@ def test_password_reset_and_profile(clients,monkeypatch):
     assert a.put("/api/users/me",json={"name":"Updated","email":user["email"]}).json()["name"]=="Updated"
     assert a.put("/api/users/me/password",json={"current_password":"NewPassword123!","password":"AnotherPassword123!"}).status_code==200
 
-def test_sample_seed(clients):
+def test_example_import_disabled(clients, refs):
     a,b=clients
-    assert a.post("/api/sample-data").status_code==201
-    assert a.post("/api/sample-data").status_code==409
-    assert a.get("/api/transactions").json()["total"]>0
-    assert b.get("/api/transactions").json()["total"]==0
+    # An old client cannot insert demo records through the removed API.
+    assert a.post("/api/transactions",json=entry(refs)).status_code == 201
+    assert a.post("/api/sample-data").status_code == 404
+    assert b.post("/api/sample-data").status_code == 404
+    assert a.get("/api/transactions").json()["total"] == 1
+    assert b.get("/api/transactions").json()["total"] == 0
+    assert "/api/sample-data" not in a.get("/api/openapi.json").json()["paths"]

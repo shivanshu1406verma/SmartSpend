@@ -17,7 +17,7 @@ Requirements: Docker Desktop (or Docker Engine + the Compose plugin).
    docker compose ps
    ```
 5. Open **http://localhost:8080** and register an account.
-6. Start entering your own transactions or choose **Load example data** from the empty Dashboard. This explicitly inserts realistic INR example records into your own database account. The button works only in an empty account; use a separate account for exploration.
+6. Start entering your own transactions from the Dashboard. New accounts start with no financial records.
 7. Open **http://localhost:8080/api/docs** for interactive Swagger documentation.
 8. For forgot-password testing, open **http://localhost:8025** (Mailpit) to read the reset email. Mailpit is a local development inbox, not a public email delivery service.
 
@@ -144,7 +144,6 @@ Prefix: `/api`. Auth sets an HttpOnly JWT session cookie; protected browser requ
 | GET | /insights | Rule-based insights |
 | GET | /reports/csv | Download financial summary and transaction CSV |
 | GET | /reports/pdf | Download formatted financial PDF report |
-| POST | /sample-data | Insert explicit example records in empty account |
 
 List transactions accepts `type`, `category_id`, `start`, `end`, `search`, `page`, and `page_size`. Income is represented by type=income in the normalized transaction table and uses the same CRUD endpoint. Dashboard, analytics, insights, reports accept ISO date `start` and `end`; budgets accept `month` as a date. Reports return attachments, not placeholder downloads.
 
@@ -247,7 +246,7 @@ The included Docker Compose stack is intentionally local-first; the app and Mail
 - For scale, introduce database-side aggregates/materialized views and asynchronous report jobs, and share a central rate-limit store. Analytics scans only the current user's scoped date window, but is intentionally in-process Pandas for this version.
 - Complete a security review, load test, and end-to-end browser test suite before real production use.
 
-This is a production-oriented starter implementation, not a certified financial service. The sample records are fictional and no real bank credentials, balances or accounts are connected.
+This is a production-oriented starter implementation, not a certified financial service. No real bank credentials, balances or accounts are connected.
 
 ### Vercel deployment
 

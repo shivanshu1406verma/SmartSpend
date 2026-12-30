@@ -46,9 +46,3 @@ def remove(id:int,db:DB,user:CurrentUser):
     db.delete(owned(db,Transaction,user.id,id))
     db.commit()
     return Response(status_code=204)
-
-@router.post("/sample-data",status_code=201)
-def sample(db:DB,user:CurrentUser):
-    from app.services.sample_data import load_examples
-    load_examples(db,user.id)
-    return {"message":"Sample financial records added."}
