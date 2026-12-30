@@ -2,13 +2,25 @@ from fastapi import HTTPException
 from sqlalchemy import select, func, or_
 from app.models import Category, PaymentMethod, Transaction
 from app.schemas import TransactionRead, RecurringRead
+from app.core.reference import PAYMENT_METHODS
+from app.services.categories import suggest_category
 
-def validate_reference(db, data):
-    category = db.get(Category,data.category_id)
+def validate_reference(db, data, previous_payment_method_id=None):
+    # Missing category means the caller wants the deterministic suggestion.
+    if data.category_id is None:
+        category, _ = suggest_category(db, data.description, data.type)
+    else:
+        category = db.get(Category, data.category_id)
     if not category or category.type != data.type:
         raise HTTPException(422,"Select a category matching the transaction type.")
-    if not db.get(PaymentMethod,data.payment_method_id):
+    payment = db.get(PaymentMethod, data.payment_method_id)
+    if not payment:
         raise HTTPException(422,"Unknown payment method.")
+    # Never rewrite legacy financial history. An edit may retain its existing
+    # retired method, but may not assign a retired method to another record.
+    if payment.name not in PAYMENT_METHODS and payment.id != previous_payment_method_id:
+        raise HTTPException(422,"Select UPI, Cash or Credit Card.")
+    return {**data.model_dump(), "category_id": category.id}
 
 def transaction_read(db, row):
     return TransactionRead(

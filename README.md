@@ -127,8 +127,11 @@ Prefix: `/api`. Auth sets an HttpOnly JWT session cookie; protected browser requ
 | POST | /auth/forgot-password | Send a single-use reset link (generic response) |
 | POST | /auth/reset-password | Consume valid reset token and revoke sessions |
 | GET, PUT | /users/me | View/update profile; requires password for email change |
+| DELETE | /users/me | Permanently delete your account and associated data; current password and DELETE confirmation required |
+| DELETE | /users/me/financial-data | Clear all financial records only; current password and CLEAR confirmation required |
 | PUT | /users/me/password | Change password; revoke other sessions |
-| GET | /reference | Categories and payment methods |
+| GET | /reference | Categories and the three supported payment methods (UPI, Cash, Credit Card) |
+| POST | /transactions/suggest-category | Suggest a category from description and entry type |
 | GET, POST | /transactions | Filter/search/paginate or create transactions |
 | GET, PUT, DELETE | /transactions/{id} | Read/update/delete owned transaction |
 | GET | /income | Filtered, paginated income history |
@@ -160,7 +163,7 @@ List transactions accepts `type`, `category_id`, `start`, `end`, `search`, `page
   "notes": "UPI payment"
 }
 ```
-Read actual IDs from /api/reference; the example references the seeded category/payment order, not user input.
+Read actual IDs from /api/reference; the example references the seeded category/payment order, not user input. Omitting category_id uses the rule-based description classifier for the selected income/expense type. A supplied valid category always overrides the suggestion. Unrecognized or ambiguous descriptions are classified as Other or Other Income. Existing Debit Card and Net Banking history can be retained when editing existing entries, but cannot be assigned to new entries or new schedules.
 
 ## Implementation phases
 
@@ -183,7 +186,7 @@ Read actual IDs from /api/reference; the example references the seeded category/
 - Rule-based insights use transparent comparisons and a hypothetical 10% reduction of discretionary categories; they do not move money or make investment recommendations.
 - Recurrence begins on chosen start date. Paused rules do not generate entries; resuming catches up missed dates from the next due date. End-of-month anchors remain stable; occurrence processing caps at 1,000 per account per invocation, with later runs continuing. Previously generated entries stay when a schedule is removed.
 - All examples are opt-in and are ordinary records that can be edited or deleted.
-- Currency is INR and calendar/time zone is Asia/Kolkata. No account linking, foreign-currency conversion, or actual bank/payment execution is included.
+- Currency is INR and calendar/time zone is Asia/Kolkata. No account linking, foreign-currency conversion, or actual bank/payment execution is included. In Settings, users can clear only their own financial records or delete their account; both actions require the current password and typed confirmation. Account deletion revokes all sessions using existing database foreign-key cascades. Export reports before permanent deletion.
 
 ## Local development without the complete Compose stack
 

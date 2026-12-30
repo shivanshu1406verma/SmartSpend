@@ -7,6 +7,7 @@ from app.models import Budget,SavingsGoal
 from app.schemas import BudgetWrite,BudgetRead,GoalRead,GoalWrite
 from app.services.budgets import get_budgets,budget_read,validate_budget
 from app.core.time import today
+from app.services.accounts import lock_account
 
 router=APIRouter()
 
@@ -22,6 +23,7 @@ def budgets(db:DB,user:CurrentUser,month:date|None=None):
 
 @router.post("/budgets",response_model=BudgetRead,status_code=201)
 def add_budget(data:BudgetWrite,db:DB,user:CurrentUser):
+    lock_account(db,user.id)
     validate_budget(db,data)
     b=Budget(user_id=user.id,**data.model_dump())
     db.add(b)
@@ -30,6 +32,7 @@ def add_budget(data:BudgetWrite,db:DB,user:CurrentUser):
 
 @router.put("/budgets/{id}",response_model=BudgetRead)
 def update_budget(id:int,data:BudgetWrite,db:DB,user:CurrentUser):
+    lock_account(db,user.id)
     b=owned(db,Budget,user.id,id)
     validate_budget(db,data)
     for k,v in data.model_dump().items(): setattr(b,k,v)
@@ -38,6 +41,7 @@ def update_budget(id:int,data:BudgetWrite,db:DB,user:CurrentUser):
 
 @router.delete("/budgets/{id}",status_code=204)
 def delete_budget(id:int,db:DB,user:CurrentUser):
+    lock_account(db,user.id)
     db.delete(owned(db,Budget,user.id,id))
     db.commit()
     return Response(status_code=204)
@@ -51,6 +55,7 @@ def goals(db:DB,user:CurrentUser):
 
 @router.post("/goals",response_model=GoalRead,status_code=201)
 def add_goal(data:GoalWrite,db:DB,user:CurrentUser):
+    lock_account(db,user.id)
     g=SavingsGoal(user_id=user.id,**data.model_dump())
     db.add(g)
     db.commit()
@@ -58,6 +63,7 @@ def add_goal(data:GoalWrite,db:DB,user:CurrentUser):
 
 @router.put("/goals/{id}",response_model=GoalRead)
 def update_goal(id:int,data:GoalWrite,db:DB,user:CurrentUser):
+    lock_account(db,user.id)
     g=owned(db,SavingsGoal,user.id,id)
     for k,v in data.model_dump().items(): setattr(g,k,v)
     db.commit()
@@ -65,6 +71,7 @@ def update_goal(id:int,data:GoalWrite,db:DB,user:CurrentUser):
 
 @router.delete("/goals/{id}",status_code=204)
 def delete_goal(id:int,db:DB,user:CurrentUser):
+    lock_account(db,user.id)
     db.delete(owned(db,SavingsGoal,user.id,id))
     db.commit()
     return Response(status_code=204)

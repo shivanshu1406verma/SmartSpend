@@ -5,11 +5,12 @@ from sqlalchemy import select, delete
 from sqlalchemy.exc import IntegrityError
 from app.api.dependencies import DB, CurrentUser
 from app.models import User, AuthSession, PasswordReset
-from app.schemas import Register, Login, UserRead, Forgot, Reset, ProfileUpdate, ChangePassword
+from app.schemas import Register, Login, UserRead, Forgot, Reset, ProfileUpdate, ChangePassword, ClearFinancialData, DeleteAccount
 from app.core.security import create_session, clear_session, hash_password, verify_password, get_session, DUMMY_HASH
 from app.core.time import now
 from app.core.config import settings
 from app.services.email import send_reset_email
+from app.services.accounts import lock_account, confirm_password, clear_financial_data
 
 router = APIRouter()
 @router.post("/auth/register", response_model=UserRead,status_code=201)
@@ -88,6 +89,7 @@ def profile(user: CurrentUser):
 
 @router.put("/users/me",response_model=UserRead)
 def update_profile(data: ProfileUpdate, db: DB, user: CurrentUser):
+    user = lock_account(db,user.id)
     if data.email.lower() != user.email and not verify_password(data.current_password or "",user.password_hash):
         raise HTTPException(403,"Current password required to change email.")
     if data.email.lower() != user.email:
@@ -102,6 +104,7 @@ def update_profile(data: ProfileUpdate, db: DB, user: CurrentUser):
 
 @router.put("/users/me/password")
 def change_password(data: ChangePassword,db: DB,user: CurrentUser,response: Response):
+    user = lock_account(db,user.id)
     if not verify_password(data.current_password,user.password_hash):
         raise HTTPException(403,"Current password is incorrect.")
     user.password_hash = hash_password(data.password)
@@ -110,3 +113,19 @@ def change_password(data: ChangePassword,db: DB,user: CurrentUser,response: Resp
     db.commit()
     create_session(db,user,response)
     return {"message":"Password changed. Other sessions have been signed out."}
+
+
+@router.delete("/users/me/financial-data")
+def reset_financial_data(data:ClearFinancialData, db:DB, user:CurrentUser):
+    user = confirm_password(db, user.id, data.current_password.get_secret_value())
+    counts = clear_financial_data(db, user.id)
+    return {"message":"Financial data cleared. Your account has been kept.", "removed": counts}
+
+@router.delete("/users/me")
+def permanently_delete_account(data:DeleteAccount, db:DB, user:CurrentUser, response:Response):
+    user = confirm_password(db, user.id, data.current_password.get_secret_value())
+    # Foreign keys cascade to all financial records, sessions and reset tokens.
+    db.delete(user)
+    db.commit()
+    clear_session(response)
+    return {"message":"Account permanently deleted."}

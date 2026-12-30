@@ -1,7 +1,8 @@
 from fastapi import APIRouter,Response,HTTPException
 from sqlalchemy import select
 from app.api.dependencies import DB,CurrentUser,owned
-from app.models import RecurringTransaction,User
+from app.models import RecurringTransaction
+from app.services.accounts import lock_account
 from app.schemas import RecurringWrite,RecurringRead
 from app.services.transactions import recurring_read,validate_reference
 from app.services.recurring import process_due
@@ -13,29 +14,30 @@ def list_rules(db:DB,user:CurrentUser):
 
 @router.post("/recurring",response_model=RecurringRead,status_code=201)
 def create_rule(data:RecurringWrite,db:DB,user:CurrentUser):
-    validate_reference(db,data)
-    rule=RecurringTransaction(user_id=user.id,next_due_date=data.start_date,**data.model_dump())
+    lock_account(db,user.id)
+    fields=validate_reference(db,data)
+    rule=RecurringTransaction(user_id=user.id,next_due_date=data.start_date,**fields)
     db.add(rule)
     db.commit()
     return recurring_read(db,rule)
 
 @router.put("/recurring/{id}",response_model=RecurringRead)
 def update_rule(id:int,data:RecurringWrite,db:DB,user:CurrentUser):
-    db.scalar(select(User.id).where(User.id==user.id).with_for_update())
+    lock_account(db,user.id)
     row=owned(db,RecurringTransaction,user.id,id)
-    validate_reference(db,data)
+    fields=validate_reference(db,data,previous_payment_method_id=row.payment_method_id)
     # Schedule changes can only apply from the current next due date forward.
     if data.start_date!=row.start_date:
         if data.start_date<row.next_due_date:
             raise HTTPException(422,"New start date cannot precede the next scheduled occurrence.")
         row.next_due_date=data.start_date
-    for k,v in data.model_dump().items(): setattr(row,k,v)
+    for k,v in fields.items(): setattr(row,k,v)
     db.commit()
     return recurring_read(db,row)
 
 @router.delete("/recurring/{id}",status_code=204)
 def delete_rule(id:int,db:DB,user:CurrentUser):
-    db.scalar(select(User.id).where(User.id==user.id).with_for_update())
+    lock_account(db,user.id)
     db.delete(owned(db,RecurringTransaction,user.id,id))
     db.commit()
     return Response(status_code=204)

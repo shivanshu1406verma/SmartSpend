@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Literal
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, SecretStr, field_validator
 from app.core.time import today
 
 Money = Annotated[Decimal, Field(gt=0,max_digits=14,decimal_places=2)]
@@ -39,6 +39,25 @@ class Reset(PasswordSchema):
 class ChangePassword(PasswordSchema):
     current_password: str = Field(min_length=1,max_length=72)
 
+class ClearFinancialData(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    current_password: SecretStr = Field(min_length=1, max_length=72)
+    confirmation: Literal["CLEAR"]
+
+class DeleteAccount(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    current_password: SecretStr = Field(min_length=1, max_length=72)
+    confirmation: Literal["DELETE"]
+
+class CategorySuggestionRequest(Schema):
+    description: str = Field(min_length=1, max_length=160)
+    type: Kind
+
+class CategorySuggestionRead(Schema):
+    category_id: int
+    category: str
+    matched: bool
+
 class UserRead(Schema):
     id: int
     name: str
@@ -65,7 +84,7 @@ class ReferenceRead(Schema):
 class EntryFields(Schema):
     amount: Money
     type: Kind
-    category_id: int = Field(gt=0)
+    category_id: int | None = Field(default=None, gt=0)
     payment_method_id: int = Field(gt=0)
     description: str = Field(min_length=1,max_length=160)
     notes: str | None = Field(default=None,max_length=2000)
@@ -81,6 +100,7 @@ class TransactionWrite(EntryFields):
 
 class TransactionRead(TransactionWrite):
     id: int
+    category_id: int
     category: str
     payment_method: str
     recurring_id: int | None = None
@@ -125,6 +145,7 @@ class RecurringWrite(EntryFields):
 
 class RecurringRead(RecurringWrite):
     id: int
+    category_id: int
     category: str
     payment_method: str
     next_due_date: date

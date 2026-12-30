@@ -25,3 +25,20 @@ input:not([type=checkbox]),textarea,select{background:var(--surface);color:var(-
 @media(min-width:1021px){.cashflow{display:flex;flex-direction:column}.cashflow .chart-box{flex:1;min-height:265px}.distribution .donut-wrap{height:165px}.distribution-list{max-height:155px}}
 .field>span:first-child,.stat-header{font-size:14px}.page-head p{font-size:15px}.tx-table,.tx-name strong{font-size:14px}
 .donut-label strong{font-size:20px;letter-spacing:-.6px}
+
+/* Account controls and contextual automatic category suggestions. */
+.account-data-card{grid-column:1/-1;border-color:var(--border)}
+.account-action-row{display:flex;align-items:center;gap:14px;padding:18px 0;border-top:1px solid var(--border)}
+.account-action-row>div{flex:1;min-width:0}
+.account-action-row>div strong{display:block;font-size:14px;font-weight:700;color:var(--text)}
+.account-action-row>div p{color:var(--muted);font-size:13px;margin-top:4px;line-height:1.5}
+.account-action-row .btn{flex-shrink:0}
+.account-action-icon{width:43px;height:43px;border-radius:11px;background:var(--hover);color:var(--danger);display:grid;place-items:center;flex-shrink:0}
+.account-danger-outline{color:var(--danger)!important;border-color:var(--danger)!important}
+.danger-warning{display:flex;align-items:flex-start;gap:10px;border:1px solid var(--danger);color:var(--danger);padding:13px;border-radius:9px;font-size:14px}
+.danger-warning svg{flex-shrink:0;margin-top:2px}
+.danger-copy{margin:13px 0 18px}
+.account-confirm-form{display:grid;gap:14px}
+.category-hint{display:flex;align-items:flex-start;gap:5px;line-height:1.35}
+.category-hint svg{flex-shrink:0;color:var(--green);margin-top:1px}
+@media(max-width:600px){.account-action-row{flex-wrap:wrap;align-items:flex-start}.account-action-row>div{flex-basis:calc(100% - 60px)}.account-action-row>.btn{margin-left:57px}.danger-warning{font-size:13px}}

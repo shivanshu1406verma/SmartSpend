@@ -25,7 +25,7 @@ async def protect(request:Request,call_next):
             return JSONResponse({"detail":"Request origin is not allowed."},403)
         if request.headers.get("sec-fetch-site")=="cross-site":
             return JSONResponse({"detail":"Cross-site request denied."},403)
-        if path in {"/api/auth/register","/api/auth/login","/api/auth/forgot-password","/api/auth/reset-password"}:
+        if path in {"/api/auth/register","/api/auth/login","/api/auth/forgot-password","/api/auth/reset-password"} or (request.method=="DELETE" and path in {"/api/users/me","/api/users/me/financial-data"}):
             key=(request.client.host if request.client else "unknown",path)
             stamp=monotonic()
             with lock:
